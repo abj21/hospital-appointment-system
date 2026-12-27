@@ -13,7 +13,7 @@ public class PatientController {
     private final PatientService service;
     public PatientController(PatientService service) { this.service = service; }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
-    public Patient create(@Valid @RequestBody Patient patient) { return service.create(patient); }
-    @GetMapping public List<Patient> all() { return service.findAll(); }
-    @GetMapping("/{id}") public Patient byId(@PathVariable Long id) { return service.findById(id); }
+    public Patient register(@Valid @RequestBody Patient patient) { return service.register(patient); }
+    @GetMapping public List<Patient> getAll() { return service.getAll(); }
+    @GetMapping("/{id}") public Patient getById(@PathVariable Long id) { return service.getById(id); }
 }

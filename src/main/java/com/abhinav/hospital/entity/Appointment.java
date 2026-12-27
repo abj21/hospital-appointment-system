@@ -21,9 +21,16 @@ public class Appointment {
     private LocalDate appointmentDate;
     @NotNull
     private LocalTime appointmentTime;
+    @Column(length = 500)
+    private String reason;
     @Enumerated(EnumType.STRING)
     private AppointmentStatus status = AppointmentStatus.BOOKED;
+
     public Appointment() {}
+    public Appointment(Patient patient, Doctor doctor, LocalDate date, LocalTime time, String reason) {
+        this.patient = patient; this.doctor = doctor; this.appointmentDate = date;
+        this.appointmentTime = time; this.reason = reason; this.status = AppointmentStatus.BOOKED;
+    }
     public Long getId() { return id; }
     public Patient getPatient() { return patient; }
     public void setPatient(Patient patient) { this.patient = patient; }
@@ -33,6 +40,8 @@ public class Appointment {
     public void setAppointmentDate(LocalDate appointmentDate) { this.appointmentDate = appointmentDate; }
     public LocalTime getAppointmentTime() { return appointmentTime; }
     public void setAppointmentTime(LocalTime appointmentTime) { this.appointmentTime = appointmentTime; }
+    public String getReason() { return reason; }
+    public void setReason(String reason) { this.reason = reason; }
     public AppointmentStatus getStatus() { return status; }
     public void setStatus(AppointmentStatus status) { this.status = status; }
 }

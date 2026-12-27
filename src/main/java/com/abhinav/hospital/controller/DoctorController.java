@@ -13,7 +13,7 @@ public class DoctorController {
     private final DoctorService service;
     public DoctorController(DoctorService service) { this.service = service; }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
-    public Doctor create(@Valid @RequestBody Doctor doctor) { return service.add(doctor); }
-    @GetMapping public List<Doctor> all() { return service.findAll(); }
-    @GetMapping("/{id}") public Doctor byId(@PathVariable Long id) { return service.findById(id); }
+    public Doctor add(@Valid @RequestBody Doctor doctor) { return service.add(doctor); }
+    @GetMapping public List<Doctor> getAll() { return service.getAll(); }
+    @GetMapping("/{id}") public Doctor getById(@PathVariable Long id) { return service.getById(id); }
 }

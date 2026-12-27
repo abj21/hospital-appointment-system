@@ -11,31 +11,50 @@ import java.util.List;
 
 @Service
 public class AppointmentService {
-    private final AppointmentRepository appointmentRepository;
-    private final PatientRepository patientRepository;
-    private final DoctorRepository doctorRepository;
-    public AppointmentService(AppointmentRepository appointmentRepository, PatientRepository patientRepository, DoctorRepository doctorRepository) {
-        this.appointmentRepository = appointmentRepository; this.patientRepository = patientRepository; this.doctorRepository = doctorRepository;
+    private final AppointmentRepository appointments;
+    private final PatientRepository patients;
+    private final DoctorRepository doctors;
+
+    public AppointmentService(AppointmentRepository appointments, PatientRepository patients,
+                              DoctorRepository doctors) {
+        this.appointments = appointments; this.patients = patients; this.doctors = doctors;
     }
+
     @Transactional
     public Appointment book(Long patientId, Long doctorId, Appointment request) {
-        Patient patient = patientRepository.findById(patientId).orElseThrow(() -> new ResourceNotFoundException("Patient not found with ID: " + patientId));
-        Doctor doctor = doctorRepository.findById(doctorId).orElseThrow(() -> new ResourceNotFoundException("Doctor not found with ID: " + doctorId));
-        if (appointmentRepository.existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndStatus(doctorId, request.getAppointmentDate(), request.getAppointmentTime(), AppointmentStatus.BOOKED))
-            throw new DuplicateBookingException("Doctor already has an appointment at this date and time");
-        request.setPatient(patient); request.setDoctor(doctor); request.setStatus(AppointmentStatus.BOOKED);
-        return appointmentRepository.save(request);
+        Patient patient = patients.findById(patientId).orElseThrow(() ->
+            new ResourceNotFoundException("Patient not found with ID: " + patientId));
+        Doctor doctor = doctors.findById(doctorId).orElseThrow(() ->
+            new ResourceNotFoundException("Doctor not found with ID: " + doctorId));
+        if (request.getAppointmentDate() == null || request.getAppointmentTime() == null)
+            throw new IllegalArgumentException("Appointment date and time are required.");
+        if (request.getAppointmentDate().isBefore(LocalDate.now()))
+            throw new IllegalArgumentException("Appointment date cannot be in the past.");
+        boolean taken = appointments.existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndStatus(
+            doctorId, request.getAppointmentDate(), request.getAppointmentTime(), AppointmentStatus.BOOKED);
+        if (taken) throw new DuplicateBookingException("This doctor already has a booking at the selected date and time.");
+        Appointment appointment = new Appointment(patient, doctor, request.getAppointmentDate(),
+            request.getAppointmentTime(), request.getReason());
+        return appointments.save(appointment);
     }
-    public List<Appointment> findAll() { return appointmentRepository.findAll(); }
-    public Appointment findById(Long id) { return appointmentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Appointment not found with ID: " + id)); }
-    public List<Appointment> findByPatient(Long patientId) {
-        if (!patientRepository.existsById(patientId)) throw new ResourceNotFoundException("Patient not found with ID: " + patientId);
-        return appointmentRepository.findByPatient_Id(patientId);
+    public List<Appointment> getAll() { return appointments.findAll(); }
+    public Appointment getById(Long id) {
+        return appointments.findById(id).orElseThrow(() ->
+            new ResourceNotFoundException("Appointment not found with ID: " + id));
     }
-    public List<Appointment> findByDoctorAndDate(Long doctorId, LocalDate date) {
-        if (!doctorRepository.existsById(doctorId)) throw new ResourceNotFoundException("Doctor not found with ID: " + doctorId);
-        return appointmentRepository.findByDoctor_IdAndAppointmentDate(doctorId, date);
+    public List<Appointment> byPatient(Long patientId) {
+        if (!patients.existsById(patientId)) throw new ResourceNotFoundException("Patient not found with ID: " + patientId);
+        return appointments.findByPatient_IdOrderByAppointmentDateAscAppointmentTimeAsc(patientId);
+    }
+    public List<Appointment> byDoctorAndDate(Long doctorId, LocalDate date) {
+        if (!doctors.existsById(doctorId)) throw new ResourceNotFoundException("Doctor not found with ID: " + doctorId);
+        return appointments.findByDoctor_IdAndAppointmentDateOrderByAppointmentTimeAsc(doctorId, date);
     }
     @Transactional
-    public Appointment cancel(Long id) { Appointment appointment = findById(id); appointment.setStatus(AppointmentStatus.CANCELLED); return appointmentRepository.save(appointment); }
+    public Appointment cancel(Long id) {
+        Appointment appointment = getById(id);
+        if (appointment.getStatus() == AppointmentStatus.CANCELLED) throw new IllegalArgumentException("Appointment " + id + " is already cancelled.");
+        appointment.setStatus(AppointmentStatus.CANCELLED);
+        return appointments.save(appointment);
+    }
 }

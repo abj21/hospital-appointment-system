@@ -14,9 +14,14 @@ public class Doctor {
     private String fullName;
     @NotBlank @Size(min = 2, max = 80)
     private String department;
-    @NotBlank @Email
+    @Email @NotBlank
+    @Column(nullable = false, unique = true)
     private String email;
+
     public Doctor() {}
+    public Doctor(String fullName, String department, String email) {
+        this.fullName = fullName; this.department = department; this.email = email;
+    }
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }

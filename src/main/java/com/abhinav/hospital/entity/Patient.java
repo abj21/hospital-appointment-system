@@ -13,11 +13,16 @@ public class Patient {
     private Long id;
     @NotBlank @Size(min = 2, max = 80)
     private String fullName;
-    @NotBlank @Email
+    @Email @NotBlank
+    @Column(nullable = false, unique = true)
     private String email;
-    @NotBlank @Pattern(regexp = "^[+]?[0-9\\s-]{8,15}$")
+    @NotBlank @Pattern(regexp = "^[0-9+()\\- ]{7,20}$", message = "Phone number format is invalid")
     private String phone;
+
     public Patient() {}
+    public Patient(String fullName, String email, String phone) {
+        this.fullName = fullName; this.email = email; this.phone = phone;
+    }
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }

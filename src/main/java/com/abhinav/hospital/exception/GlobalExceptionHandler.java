@@ -13,24 +13,48 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    private Map<String,Object> body(HttpStatus status, String error, String message) {
-        Map<String,Object> body = new LinkedHashMap<>();
-        body.put("timestamp", LocalDateTime.now()); body.put("status", status.value()); body.put("error", error); body.put("message", message);
-        return body;
+    private ResponseEntity<Map<String, Object>> response(HttpStatus status, String message) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", LocalDateTime.now());
+        body.put("status", status.value());
+        body.put("error", status.getReasonPhrase());
+        body.put("message", message);
+        return ResponseEntity.status(status).body(body);
     }
+
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<Map<String,Object>> notFound(ResourceNotFoundException ex) { return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body(HttpStatus.NOT_FOUND,"Not Found",ex.getMessage())); }
-    @ExceptionHandler({DuplicatePatientException.class, DuplicateBookingException.class})
-    public ResponseEntity<Map<String,Object>> conflict(RuntimeException ex) { return ResponseEntity.status(HttpStatus.CONFLICT).body(body(HttpStatus.CONFLICT,"Conflict",ex.getMessage())); }
+    public ResponseEntity<Map<String, Object>> notFound(ResourceNotFoundException ex) {
+        return response(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+    @ExceptionHandler(DuplicateBookingException.class)
+    public ResponseEntity<Map<String, Object>> duplicateBooking(DuplicateBookingException ex) {
+        return response(HttpStatus.CONFLICT, ex.getMessage());
+    }
+    @ExceptionHandler(DuplicatePatientException.class)
+    public ResponseEntity<Map<String, Object>> duplicatePatient(DuplicatePatientException ex) {
+        return response(HttpStatus.CONFLICT, ex.getMessage());
+    }
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String,Object>> validation(MethodArgumentNotValidException ex) {
-        String message = ex.getBindingResult().getFieldErrors().stream().map(e -> e.getField() + " " + e.getDefaultMessage()).findFirst().orElse("Validation failed");
-        return ResponseEntity.badRequest().body(body(HttpStatus.BAD_REQUEST,"Bad Request",message));
+    public ResponseEntity<Map<String, Object>> validation(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+            .map(e -> e.getField() + ": " + e.getDefaultMessage()).findFirst()
+            .orElse("Request validation failed");
+        return response(HttpStatus.BAD_REQUEST, message);
     }
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String,Object>> unreadable(HttpMessageNotReadableException ex) { return ResponseEntity.badRequest().body(body(HttpStatus.BAD_REQUEST,"Bad Request","Request body is missing or malformed")); }
+    public ResponseEntity<Map<String, Object>> unreadable(HttpMessageNotReadableException ex) {
+        return response(HttpStatus.BAD_REQUEST, "Invalid request format or date/time value.");
+    }
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> badRequest(IllegalArgumentException ex) {
+        return response(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String,Object>> integrity(DataIntegrityViolationException ex) { return ResponseEntity.status(HttpStatus.CONFLICT).body(body(HttpStatus.CONFLICT,"Conflict","A record with the supplied unique value already exists")); }
+    public ResponseEntity<Map<String, Object>> dataConflict(DataIntegrityViolationException ex) {
+        return response(HttpStatus.CONFLICT, "A record with the supplied unique information already exists.");
+    }
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String,Object>> generic(Exception ex) { return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body(HttpStatus.INTERNAL_SERVER_ERROR,"Internal Server Error","An unexpected error occurred")); }
+    public ResponseEntity<Map<String, Object>> general(Exception ex) {
+        return response(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected server error occurred.");
+    }
 }

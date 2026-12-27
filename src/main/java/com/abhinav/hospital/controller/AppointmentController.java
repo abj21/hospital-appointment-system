@@ -14,13 +14,23 @@ import java.util.List;
 public class AppointmentController {
     private final AppointmentService service;
     public AppointmentController(AppointmentService service) { this.service = service; }
+
     @PostMapping("/book") @ResponseStatus(HttpStatus.CREATED)
-    public Appointment book(@RequestParam Long patientId, @RequestParam Long doctorId, @Valid @RequestBody Appointment request) {
+    public Appointment book(@RequestParam Long patientId, @RequestParam Long doctorId,
+                            @Valid @RequestBody Appointment request) {
         return service.book(patientId, doctorId, request);
     }
-    @GetMapping public List<Appointment> all() { return service.findAll(); }
-    @GetMapping("/{id}") public Appointment byId(@PathVariable Long id) { return service.findById(id); }
-    @GetMapping("/patient/{patientId}") public List<Appointment> byPatient(@PathVariable Long patientId) { return service.findByPatient(patientId); }
-    @GetMapping("/doctor/{doctorId}") public List<Appointment> byDoctorAndDate(@PathVariable Long doctorId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) { return service.findByDoctorAndDate(doctorId, date); }
-    @PatchMapping("/{id}/cancel") public Appointment cancel(@PathVariable Long id) { return service.cancel(id); }
+    @GetMapping public List<Appointment> getAll() { return service.getAll(); }
+    @GetMapping("/{id}") public Appointment getById(@PathVariable Long id) { return service.getById(id); }
+    @GetMapping("/patient/{patientId}") public List<Appointment> byPatient(@PathVariable Long patientId) {
+        return service.byPatient(patientId);
+    }
+    @GetMapping("/doctor/{doctorId}")
+    public List<Appointment> byDoctor(@PathVariable Long doctorId,
+       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return service.byDoctorAndDate(doctorId, date);
+    }
+    @PatchMapping("/{id}/cancel") public Appointment cancel(@PathVariable Long id) {
+        return service.cancel(id);
+    }
 }
